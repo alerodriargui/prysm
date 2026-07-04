@@ -83,6 +83,9 @@ func NewValidatorClient(cliCtx *cli.Context) (*ValidatorClient, error) {
 	if err := cmd.ConfigureValidator(cliCtx); err != nil {
 		return nil, err
 	}
+	if err := validateValidatorFlags(cliCtx); err != nil {
+		return nil, err
+	}
 
 	if cliCtx.IsSet(cmd.ChainConfigFileFlag.Name) {
 		chainConfigFileName := cliCtx.String(cmd.ChainConfigFileFlag.Name)
@@ -117,6 +120,13 @@ func NewValidatorClient(cliCtx *cli.Context) (*ValidatorClient, error) {
 	}
 
 	return validatorClient, nil
+}
+
+func validateValidatorFlags(cliCtx *cli.Context) error {
+	if cliCtx.Bool(flags.EnableDistributed.Name) && !features.Get().EnableBeaconRESTApi {
+		return fmt.Errorf("--%s requires --%s", flags.EnableDistributed.Name, features.EnableBeaconRESTApi.Name)
+	}
+	return nil
 }
 
 // Start every service in the validator client.

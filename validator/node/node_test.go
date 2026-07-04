@@ -10,6 +10,7 @@ import (
 
 	"github.com/OffchainLabs/prysm/v7/cmd"
 	"github.com/OffchainLabs/prysm/v7/cmd/validator/flags"
+	featureconfig "github.com/OffchainLabs/prysm/v7/config/features"
 	"github.com/OffchainLabs/prysm/v7/io/file"
 	"github.com/OffchainLabs/prysm/v7/testing/assert"
 	"github.com/OffchainLabs/prysm/v7/testing/require"
@@ -60,6 +61,31 @@ func TestNode_Builds(t *testing.T) {
 	require.NoError(t, err, "Failed to create ValidatorClient")
 	err = valClient.db.Close()
 	require.NoError(t, err)
+}
+
+func TestValidateValidatorFlags_DistributedRequiresBeaconREST(t *testing.T) {
+	resetCfg := featureconfig.InitWithReset(&featureconfig.Flags{})
+	defer resetCfg()
+
+	app := cli.App{}
+	set := flag.NewFlagSet("test", 0)
+	set.Bool(flags.EnableDistributed.Name, true, "")
+	ctx := cli.NewContext(&app, set, nil)
+
+	err := validateValidatorFlags(ctx)
+	require.ErrorContains(t, "--distributed requires --enable-beacon-rest-api", err)
+}
+
+func TestValidateValidatorFlags_DistributedWithBeaconREST(t *testing.T) {
+	resetCfg := featureconfig.InitWithReset(&featureconfig.Flags{EnableBeaconRESTApi: true})
+	defer resetCfg()
+
+	app := cli.App{}
+	set := flag.NewFlagSet("test", 0)
+	set.Bool(flags.EnableDistributed.Name, true, "")
+	ctx := cli.NewContext(&app, set, nil)
+
+	require.NoError(t, validateValidatorFlags(ctx))
 }
 
 func TestGetLegacyDatabaseLocation(t *testing.T) {
